@@ -2995,6 +2995,19 @@ body:has(.live-tv-preview-overlay) .live-tv:not(.is-fullscreen) {
   white-space: nowrap;
 }
 
+.fit-team-name-space {
+  display: inline;
+  white-space: pre;
+}
+
+.fit-team-name.is-wrapped > .fit-team-name-space {
+  display: none;
+}
+
+.fit-team-name.is-wrapped > span:not(.fit-team-name-space) {
+  display: block;
+}
+
 .live-tv-center {
   text-align: center;
   padding: 0 clamp(8px, 1.2cqw, 18px);
