@@ -388,21 +388,21 @@ async function buildPlayersPdf(state: LeagueState, asOfRound?: number): Promise<
     "#",
     "Igralec",
     "Ekipa",
-    ...Array.from({ length: roundCount }, (_, i) => String(i + 1)),
     "Keglji",
     "Igre",
     "Povp.",
+    ...Array.from({ length: roundCount }, (_, i) => String(i + 1)),
   ];
   const body = players.map((row, i) => [
     i + 1,
     row.player.name,
     row.teamName,
-    ...row.byRound.map((games, ri) =>
-      playerRoundCell(games, scheduled.has(`${ri + 1}:${row.player.teamId}`)),
-    ),
     row.pins,
     row.games,
     row.avg.toFixed(1),
+    ...row.byRound.map((games, ri) =>
+      playerRoundCell(games, scheduled.has(`${ri + 1}:${row.player.teamId}`)),
+    ),
   ]);
 
   autoTable(doc, {
