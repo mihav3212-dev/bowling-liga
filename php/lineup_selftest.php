@@ -168,5 +168,32 @@ if ($frozen !== $home) {
 }
 ok('mid-game bench A5/A6 allowed while starters frozen');
 
+// Outside schedule: public TV must see pairings when liveOnTv is on.
+$future = [
+    'startsAt' => gmdate('c', time() + 3600),
+    'homeStarters' => $home,
+    'awayStarters' => $away,
+    'homeBench' => [],
+    'awayBench' => [],
+    'rounds' => empty_rounds($home, $away),
+];
+$maskedEarly = liga_mask_match_lineups($future, []);
+if (($maskedEarly['homeStarters'][0] ?? '') === 'h1') {
+    fail('public viewer must hide lineups before kickoff without liveOnTv');
+}
+$forced = $future;
+$forced['liveOnTv'] = true;
+if (!liga_lineups_revealed($forced)) {
+    fail('liveOnTv must reveal lineups before kickoff');
+}
+$shown = liga_mask_match_lineups($forced, []);
+if (($shown['homeStarters'][0] ?? '') !== 'h1') {
+    fail('public TV must keep first lineups when liveOnTv is on outside the slot');
+}
+if (($shown['rounds'][0]['games'][0]['homePlayerId'] ?? '') === '') {
+    fail('public TV must keep round pairings when liveOnTv is on');
+}
+ok('liveOnTv reveals first lineups before scheduled start');
+
 echo "ALL PASSED\n";
 exit(0);

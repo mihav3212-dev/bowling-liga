@@ -27,6 +27,10 @@ function liga_team_match_side($match, $teamId)
 
 function liga_lineups_revealed($match, $now = null)
 {
+    // Ročni »TV: v živo« razkrije sestave tudi pred terminom (enako JS / api/_lib).
+    if (!empty($match['liveOnTv'])) {
+        return true;
+    }
     if (liga_lineup_locked($match['rounds'] ?? [])) {
         return true;
     }

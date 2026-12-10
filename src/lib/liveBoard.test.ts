@@ -173,6 +173,28 @@ describe("buildLiveMatchView", () => {
     expect(view.roundSummaries[0]?.duels[0]?.homeSurname).toBe("NOVAK");
   });
 
+  it("keeps first-round pairings for forced live before kickoff", () => {
+    const early = matchAt("2026-10-13T19:00:00.000Z", { id: "early", liveOnTv: true });
+    const view = buildLiveMatchView({ teams, players, matches: [early] }, early);
+    expect(view.roundSummaries[0]?.duels).toHaveLength(4);
+    expect(view.roundSummaries[0]?.duels.map((d) => d.homeName)).toEqual([
+      "NOVAK M.",
+      "HORVAT J.",
+      "KRALJ T.",
+      "BREZNIK S.",
+    ]);
+  });
+
+  it("drops all duel rows when player ids were blanked (masked pre-kickoff)", () => {
+    const blanked = matchAt("2026-10-13T19:00:00.000Z", {
+      homeStarters: ["", "", "", ""],
+      awayStarters: ["", "", "", ""],
+      rounds: emptyRounds(["", "", "", ""], ["", "", "", ""]),
+    });
+    const view = buildLiveMatchView({ teams, players, matches: [blanked] }, blanked);
+    expect(view.roundSummaries[0]?.duels).toEqual([]);
+  });
+
   it("shows duel pins with +8 / −8 applied", () => {
     const roster: Player[] = [
       { id: "p1", teamId: "h", firstName: "", surname: "", name: "A. Ženska", gender: "F", bzsMember: false },
