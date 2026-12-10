@@ -154,6 +154,30 @@ function pairLabel(home: number | null, away: number | null) {
   return `${pinsLabel(home)}:${pinsLabel(away)}`;
 }
 
+/** Razlika kegljev z vidika domačih: (+n) / (−n) / (0). */
+function pinsDiffLabel(home: number | null, away: number | null): string | null {
+  if (home == null || away == null) return null;
+  const diff = home - away;
+  if (diff === 0) return "(0)";
+  return diff > 0 ? `(+${diff})` : `(${diff})`;
+}
+
+function PinsScoreWithDiff({
+  home,
+  away,
+}: {
+  home: number | null;
+  away: number | null;
+}) {
+  const diff = pinsDiffLabel(home, away);
+  return (
+    <>
+      {pinsLabel(home)}:{pinsLabel(away)}
+      {diff ? <span className="live-tv-pins-diff"> {diff}</span> : null}
+    </>
+  );
+}
+
 function duelLead(home: number | null, away: number | null): "home" | "away" | "tie" | "open" {
   if (home == null || away == null) return "open";
   if (home > away) return "home";
@@ -947,7 +971,7 @@ function LiveMatchScreen({
                   <div className="live-quad-stat is-match is-inline is-pins">
                     <span>Keglji</span>
                     <strong>
-                      {m.homePins}:{m.awayPins}
+                      <PinsScoreWithDiff home={m.homePins} away={m.awayPins} />
                     </strong>
                   </div>
                 </div>
@@ -994,10 +1018,10 @@ function LiveMatchScreen({
             </div>
             {complete ? null : (
               <div className="live-quad-spine live-quad-spine-mid">
-                <div className="live-quad-stat is-slot-large">
+                <div className="live-quad-stat is-slot-large is-pins">
                   <span>Keglji</span>
                   <strong>
-                    {m.homePins}:{m.awayPins}
+                    <PinsScoreWithDiff home={m.homePins} away={m.awayPins} />
                   </strong>
                 </div>
               </div>
@@ -1050,7 +1074,10 @@ function LiveMatchScreen({
                     V. točke <strong>{m.homeBig}:{m.awayBig}</strong>
                   </span>
                   <span className="live-quad-focus-stat">
-                    Keglji <strong>{m.homePins}:{m.awayPins}</strong>
+                    Keglji{" "}
+                    <strong>
+                      <PinsScoreWithDiff home={m.homePins} away={m.awayPins} />
+                    </strong>
                   </span>
                 </div>
                 <div className={`live-quad-focus-team is-away${awayWins ? " is-winner" : ""}`}>
@@ -1130,7 +1157,10 @@ function LiveMatchScreen({
                   V. točke <strong>{m.homeBig}:{m.awayBig}</strong>
                 </span>
                 <span className="live-tv-stats-row-item">
-                  Keglji <strong>{m.homePins}:{m.awayPins}</strong>
+                  Keglji{" "}
+                  <strong>
+                    <PinsScoreWithDiff home={m.homePins} away={m.awayPins} />
+                  </strong>
                 </span>
               </div>
             </>
@@ -1143,7 +1173,10 @@ function LiveMatchScreen({
                 M. točke <strong>{m.homeSmall}:{m.awaySmall}</strong>
               </span>
               <span className="live-tv-stats-row-item">
-                Keglji <strong>{m.homePins}:{m.awayPins}</strong>
+                Keglji{" "}
+                <strong>
+                  <PinsScoreWithDiff home={m.homePins} away={m.awayPins} />
+                </strong>
               </span>
             </div>
           )}
