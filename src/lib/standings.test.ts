@@ -6,11 +6,12 @@ import {
   keptMatchCount,
   playerRoundCell,
   qualifiedPlayerRows,
-  requiredQualifyMatches,
+  requiredQualifyGames,
   scheduledTeamRounds,
   shouldSplitPlayerStandings,
   splitPlayerStandingsByQualify,
   stateThroughRound,
+  teamCompletedGameCounts,
 } from "./standings";
 import type { LeagueState, Match, Player, Team } from "./types";
 
@@ -115,11 +116,12 @@ describe("lestvica ekip — razvrstitev", () => {
   });
 });
 
-describe("lestvica igralcev — 70 % tekem", () => {
-  it("zahteva ceil(70 %) tekem ekipe", () => {
-    expect(requiredQualifyMatches(0)).toBe(0);
-    expect(requiredQualifyMatches(10)).toBe(7);
-    expect(requiredQualifyMatches(1)).toBe(1);
+describe("lestvica igralcev — 70 % iger", () => {
+  it("zahteva ceil(70 %) iger ekipe", () => {
+    expect(requiredQualifyGames(0)).toBe(0);
+    expect(requiredQualifyGames(10)).toBe(7);
+    expect(requiredQualifyGames(80)).toBe(56);
+    expect(requiredQualifyGames(1)).toBe(1);
   });
 
   it("pred polovico sezone ne loči lestvic", () => {
@@ -143,7 +145,7 @@ describe("lestvica igralcev — 70 % tekem", () => {
       player("pa2", "a"),
       player("pb", "b"),
     ];
-    // 10 krogov; 5 zaključenih (= 50 %) — pa igra samo v 2, pa2 v 3
+    // 10 krogov; 5 zaključenih (= 50 %) — pa igra samo v 2, pa2 v 3 (vse steze)
     const matches = Array.from({ length: 10 }, (_, i) => {
       const round = i + 1;
       const homePlayer = i < 2 ? "pa" : "pa2";
@@ -153,11 +155,48 @@ describe("lestvica igralcev — 70 % tekem", () => {
     });
     const s = state(teams, players, matches);
     expect(shouldSplitPlayerStandings(s)).toBe(true);
+    // Ekipa A: 5 × 16 = 80 iger → treba 56. pa = 32, pa2 = 48 → rest; pb = 80 → qualified
+    expect(teamCompletedGameCounts(s).get("a")).toBe(80);
+    expect(teamCompletedGameCounts(s).get("b")).toBe(80);
     const split = splitPlayerStandingsByQualify(s, computePlayerStandings(s));
     expect(split.split).toBe(true);
-    // Ekipa A: 5 tekem → treba 4. pa ima 2 → rest; pa2 ima 3 → rest; pb ima 5 → qualified
     expect(split.qualified.map((r) => r.player.id)).toEqual(["pb"]);
     expect(split.rest.map((r) => r.player.id).sort()).toEqual(["pa", "pa2"]);
+  });
+
+  it("nastop na tekmi z 1–2 igrami ne šteje kot polna kvalifikacija", () => {
+    const teams = [team("a", "A"), team("b", "B")];
+    const players = [
+      player("pa", "a"),
+      player("paFull", "a"),
+      player("pb", "b"),
+    ];
+    // 10 krogov; 5 zaključenih. pa igra samo 2 stezi na vsaki tekmi, paFull ostale.
+    const matches = Array.from({ length: 10 }, (_, i) => {
+      const round = i + 1;
+      const base = sweepMatch(`m${round}`, "a", "b", "paFull", "pb", 160, 100, round);
+      if (i >= 5) return { ...base, rounds: [], status: "scheduled" as const };
+      return {
+        ...base,
+        rounds: base.rounds.map((matchRound, ri) => ({
+          games: matchRound.games.map((game, gi) =>
+            ri === 0 && gi < 2
+              ? { ...game, homePlayerId: "pa" }
+              : game,
+          ),
+        })),
+      };
+    });
+    const s = state(teams, players, matches);
+    const rows = computePlayerStandings(s);
+    const pa = rows.find((r) => r.player.id === "pa")!;
+    const paFull = rows.find((r) => r.player.id === "paFull")!;
+    // 5 tekem × 2 igre = 10; prej bi 5 nastopov zadostovalo za ≥ 70 % tekem
+    expect(pa.games).toBe(10);
+    expect(paFull.games).toBe(70);
+    const split = splitPlayerStandingsByQualify(s, rows);
+    expect(split.qualified.map((r) => r.player.id).sort()).toEqual(["paFull", "pb"]);
+    expect(split.rest.map((r) => r.player.id)).toEqual(["pa"]);
   });
 });
 

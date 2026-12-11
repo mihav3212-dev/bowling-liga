@@ -298,8 +298,8 @@ export function playersByAverage(rows: PlayerStandingRow[]): PlayerStandingRow[]
   });
 }
 
-/** Igralec mora imeti ≥ 70 % odigranih tekem svoje ekipe za uradno lestvico. */
-export const PLAYER_QUALIFY_MATCH_RATIO = 0.7;
+/** Igralec mora imeti ≥ 70 % odigranih iger svoje ekipe za uradno lestvico. */
+export const PLAYER_QUALIFY_GAME_RATIO = 0.7;
 
 /** Kolikšen delež najboljših tekem igralca se šteje na zavihku »60 % najboljših«. */
 export const PLAYER_BEST_MATCH_RATIO = 0.6;
@@ -310,10 +310,10 @@ export const PLAYER_BEST_MATCH_RATIO = 0.6;
  */
 export const PLAYER_SPLIT_SEASON_RATIO = 0.5;
 
-/** Koliko tekem ekipe mora imeti igralec (zaokroženo navzgor). */
-export function requiredQualifyMatches(teamMatchesPlayed: number): number {
-  if (teamMatchesPlayed <= 0) return 0;
-  return Math.ceil(teamMatchesPlayed * PLAYER_QUALIFY_MATCH_RATIO);
+/** Koliko iger ekipe mora imeti igralec (zaokroženo navzgor). */
+export function requiredQualifyGames(teamGamesPlayed: number): number {
+  if (teamGamesPlayed <= 0) return 0;
+  return Math.ceil(teamGamesPlayed * PLAYER_QUALIFY_GAME_RATIO);
 }
 
 /** Koliko najboljših tekem ostane (zaokroženo na najbližje, vsaj ena). */
@@ -322,34 +322,27 @@ export function keptMatchCount(played: number): number {
   return Math.max(1, Math.round(played * PLAYER_BEST_MATCH_RATIO));
 }
 
-/** Število zaključenih tekem po ekipi. */
-export function teamCompletedMatchCounts(state: LeagueState): Map<string, number> {
+/**
+ * Število iger (stez z vpisanih keglji) po ekipi v zaključenih tekmah.
+ * To je imenovalec za 70 % kvalifikacijo — priložnost ekipe, ne število tekem.
+ */
+export function teamCompletedGameCounts(state: LeagueState): Map<string, number> {
   const counts = new Map<string, number>();
   for (const team of state.teams) counts.set(team.id, 0);
   for (const match of state.matches) {
     if (!matchTotals(match, state.players).complete) continue;
-    counts.set(match.homeTeamId, (counts.get(match.homeTeamId) ?? 0) + 1);
-    counts.set(match.awayTeamId, (counts.get(match.awayTeamId) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** Število tekem, kjer je igralec oddal vsaj eno igro z keglji. */
-export function playerMatchAppearanceCounts(state: LeagueState): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const match of state.matches) {
-    const seen = new Set<string>();
+    let homeGames = 0;
+    let awayGames = 0;
     for (const round of match.rounds) {
       for (const game of round.games) {
         const home = state.players.find((p) => p.id === game.homePlayerId);
         const away = state.players.find((p) => p.id === game.awayPlayerId);
-        if (scoredPins(game.homePins, home) != null) seen.add(game.homePlayerId);
-        if (scoredPins(game.awayPins, away) != null) seen.add(game.awayPlayerId);
+        if (scoredPins(game.homePins, home) != null) homeGames += 1;
+        if (scoredPins(game.awayPins, away) != null) awayGames += 1;
       }
     }
-    for (const id of seen) {
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
+    counts.set(match.homeTeamId, (counts.get(match.homeTeamId) ?? 0) + homeGames);
+    counts.set(match.awayTeamId, (counts.get(match.awayTeamId) ?? 0) + awayGames);
   }
   return counts;
 }
@@ -368,7 +361,7 @@ export type PlayerStandingSplit = {
   split: boolean;
 };
 
-/** Razdeli igralce: ≥ 70 % tekem ekipe vs. preostali (sicer vse v qualified, rest prazen). */
+/** Razdeli igralce: ≥ 70 % iger ekipe vs. preostali (sicer vse v qualified, rest prazen). */
 export function splitPlayerStandingsByQualify(
   state: LeagueState,
   rows: PlayerStandingRow[],
@@ -377,32 +370,28 @@ export function splitPlayerStandingsByQualify(
   if (!shouldSplitPlayerStandings(state)) {
     return { qualified: sorted, rest: [], split: false };
   }
-  const teamPlayed = teamCompletedMatchCounts(state);
-  const appearances = playerMatchAppearanceCounts(state);
+  const teamGames = teamCompletedGameCounts(state);
   const qualified: PlayerStandingRow[] = [];
   const rest: PlayerStandingRow[] = [];
   for (const row of sorted) {
-    const teamMatches = teamPlayed.get(row.player.teamId) ?? 0;
-    const need = requiredQualifyMatches(teamMatches);
-    const played = appearances.get(row.player.id) ?? 0;
-    if (need > 0 && played >= need) qualified.push(row);
+    const opportunity = teamGames.get(row.player.teamId) ?? 0;
+    const need = requiredQualifyGames(opportunity);
+    if (need > 0 && row.games >= need) qualified.push(row);
     else rest.push(row);
   }
   return { qualified, rest, split: true };
 }
 
-/** Igralci z ≥ 70 % tekem ekipe, tudi pred razdelitvijo lestvice. */
+/** Igralci z ≥ 70 % iger ekipe, tudi pred razdelitvijo lestvice. */
 export function qualifiedPlayerRows(
   state: LeagueState,
   rows: PlayerStandingRow[],
 ): PlayerStandingRow[] {
-  const teamPlayed = teamCompletedMatchCounts(state);
-  const appearances = playerMatchAppearanceCounts(state);
+  const teamGames = teamCompletedGameCounts(state);
   return playersByAverage(rows).filter((row) => {
-    const teamMatches = teamPlayed.get(row.player.teamId) ?? 0;
-    const need = requiredQualifyMatches(teamMatches);
-    const played = appearances.get(row.player.id) ?? 0;
-    return need > 0 && played >= need;
+    const opportunity = teamGames.get(row.player.teamId) ?? 0;
+    const need = requiredQualifyGames(opportunity);
+    return need > 0 && row.games >= need;
   });
 }
 
