@@ -3059,6 +3059,39 @@ body:has(.live-tv-preview-overlay) .live-tv:not(.is-fullscreen) {
   margin-left: 0.25em;
 }
 
+/* Razlika kegljev (+/−) poleg para — malo manjša od glavnega števila. */
+.live-tv-pins-diff {
+  font-family: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.live-tv-stats-row.is-live-hero .live-tv-pins-diff {
+  font-size: 0.52em;
+  margin-left: 0.08em;
+  vertical-align: 0.18em;
+}
+
+.live-tv-stats-row.is-final-sub .live-tv-pins-diff {
+  font-size: 0.62em;
+  margin-left: 0.08em;
+  vertical-align: 0.12em;
+}
+
+.live-quad-stat.is-pins .live-tv-pins-diff,
+.live-quad-stat.is-slot-large.is-pins .live-tv-pins-diff {
+  font-size: 0.55em;
+  margin-left: 0.08em;
+  vertical-align: 0.16em;
+}
+
+.live-quad-focus-stat .live-tv-pins-diff {
+  font-size: 0.85em;
+  margin-left: 0.06em;
+}
+
 /* Med tekmo: V / M / keglji v stolpcu — ožji center, več prostora za imena */
 .live-tv-stats-row.is-live-hero {
   display: flex;
