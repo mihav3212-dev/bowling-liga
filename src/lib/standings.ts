@@ -1,4 +1,4 @@
-import { matchTotals, scoreGame, scoredPins, standingSortKey } from "./scoring";
+import { matchTotals, ROUNDS, scoreGame, scoredPins, standingSortKey } from "./scoring";
 import type { LeagueState, Match, Player, Team } from "./types";
 
 export type StandingRow = {
@@ -310,10 +310,10 @@ export const PLAYER_BEST_MATCH_RATIO = 0.6;
  */
 export const PLAYER_SPLIT_SEASON_RATIO = 0.5;
 
-/** Koliko iger ekipe mora imeti igralec (zaokroženo navzgor). */
-export function requiredQualifyGames(teamGamesPlayed: number): number {
-  if (teamGamesPlayed <= 0) return 0;
-  return Math.ceil(teamGamesPlayed * PLAYER_QUALIFY_GAME_RATIO);
+/** Koliko iger mora imeti igralec (zaokroženo navzgor). */
+export function requiredQualifyGames(teamGameOpportunity: number): number {
+  if (teamGameOpportunity <= 0) return 0;
+  return Math.ceil(teamGameOpportunity * PLAYER_QUALIFY_GAME_RATIO);
 }
 
 /** Koliko najboljših tekem ostane (zaokroženo na najbližje, vsaj ena). */
@@ -323,26 +323,17 @@ export function keptMatchCount(played: number): number {
 }
 
 /**
- * Število iger (stez z vpisanih keglji) po ekipi v zaključenih tekmah.
- * To je imenovalec za 70 % kvalifikacijo — priložnost ekipe, ne število tekem.
+ * Imenovalec za 70 % kvalifikacijo: zaključene tekme × 4.
+ * 4 = igre, ki jih lahko odigra en igralec na polni tekmi (en krog = ena igra),
+ * ne 16 mest ekipe (4 steze × 4 krogi).
  */
 export function teamCompletedGameCounts(state: LeagueState): Map<string, number> {
   const counts = new Map<string, number>();
   for (const team of state.teams) counts.set(team.id, 0);
   for (const match of state.matches) {
     if (!matchTotals(match, state.players).complete) continue;
-    let homeGames = 0;
-    let awayGames = 0;
-    for (const round of match.rounds) {
-      for (const game of round.games) {
-        const home = state.players.find((p) => p.id === game.homePlayerId);
-        const away = state.players.find((p) => p.id === game.awayPlayerId);
-        if (scoredPins(game.homePins, home) != null) homeGames += 1;
-        if (scoredPins(game.awayPins, away) != null) awayGames += 1;
-      }
-    }
-    counts.set(match.homeTeamId, (counts.get(match.homeTeamId) ?? 0) + homeGames);
-    counts.set(match.awayTeamId, (counts.get(match.awayTeamId) ?? 0) + awayGames);
+    counts.set(match.homeTeamId, (counts.get(match.homeTeamId) ?? 0) + ROUNDS);
+    counts.set(match.awayTeamId, (counts.get(match.awayTeamId) ?? 0) + ROUNDS);
   }
   return counts;
 }
