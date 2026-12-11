@@ -105,7 +105,7 @@ export function PlayerStandings() {
               aria-pressed={tab === "qualified"}
               onClick={() => setTab("qualified")}
             >
-              ≥ 70 % tekem
+              ≥ 70 % iger
             </button>
             <button
               type="button"
@@ -113,7 +113,7 @@ export function PlayerStandings() {
               aria-pressed={tab === "rest"}
               onClick={() => setTab("rest")}
             >
-              &lt; 70 % tekem
+              &lt; 70 % iger
             </button>
           </div>
         )}
@@ -141,10 +141,10 @@ export function PlayerStandings() {
           {showBest
             ? "Isti igralci kot pri ≥ 70 %. Štejejo se samo najboljše tekme (60 %, zaokroženo). Prečrtane se ne štejejo."
             : split && tab === "rest"
-              ? "Igralci z manj kot 70 % odigranih tekem svoje ekipe."
+              ? "Igralci z manj kot 70 % odigranih iger svoje ekipe."
               : split
-                ? "Uradna lestvica: igralci z ≥ 70 % odigranih tekem svoje ekipe."
-                : "Keglji na tekmo, skupaj, odigrane igre in povprečje. Po polovici sezone lahko preklopiš med uradno lestvico (≥ 70 % tekem) in preostalimi. Znotraj ≥ 70 % je še pogled najboljših 60 % tekem."}
+                ? "Uradna lestvica: igralci z ≥ 70 % odigranih iger svoje ekipe."
+                : "Keglji na tekmo, skupaj, odigrane igre in povprečje. Po polovici sezone lahko preklopiš med uradno lestvico (≥ 70 % iger) in preostalimi. Znotraj ≥ 70 % je še pogled najboljših 60 % tekem."}
         </p>
         <p className="board-view-note board-view-scroll-hint">Podrsaj vodoravno za kola.</p>
       </header>
@@ -155,12 +155,12 @@ export function PlayerStandings() {
         scheduled={scheduled}
         emptyLabel={
           showBest
-            ? "Nihče še nima 70 % tekem."
+            ? "Nihče še nima 70 % iger."
             : !split
               ? "Še ni odigranih iger."
               : tab === "qualified"
-                ? "Nihče še nima 70 % tekem."
-                : "Ni igralcev pod 70 % tekem."
+                ? "Nihče še nima 70 % iger."
+                : "Ni igralcev pod 70 % iger."
         }
       />
     </>

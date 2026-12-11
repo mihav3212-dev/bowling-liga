@@ -501,15 +501,15 @@ function PlayersSlide({ state, active }: { state: LeagueState; active: boolean }
             <div className="liga-board-scroll-track" ref={trackRef}>
               {split ? (
                 <>
-                  <h3 className="liga-board-players-section">≥ 70 % tekem</h3>
+                  <h3 className="liga-board-players-section">≥ 70 % iger</h3>
                   <PlayersBoardTable rows={primaryTail} rankFrom={4} />
                   {primaryTail.length === 0 && primary.length > 0 ? (
                     <p className="liga-board-players-section-note">Vsi uradni so na stopničkah.</p>
                   ) : null}
-                  <h3 className="liga-board-players-section">{"< 70 % tekem"}</h3>
+                  <h3 className="liga-board-players-section">{"< 70 % iger"}</h3>
                   <PlayersBoardTable rows={underQualify} rankFrom={1} />
                   {underQualify.length === 0 ? (
-                    <p className="liga-board-players-section-note">Ni igralcev pod 70 %.</p>
+                    <p className="liga-board-players-section-note">Ni igralcev pod 70 % iger.</p>
                   ) : null}
                 </>
               ) : (
