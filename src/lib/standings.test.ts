@@ -58,6 +58,43 @@ function sweepMatch(
   };
 }
 
+/**
+ * Realistična 4×4: vsak starter igra svojo stezo v vseh 4 krogih (= 4 igre).
+ * homeIds/awayIds morata imeti po 4 igralce.
+ */
+function lineupMatch(
+  id: string,
+  homeTeamId: string,
+  awayTeamId: string,
+  homeIds: [string, string, string, string],
+  awayIds: [string, string, string, string],
+  homePins: number,
+  awayPins: number,
+  round = 1,
+): Match {
+  const rounds = [0, 1, 2, 3].map(() => ({
+    games: [0, 1, 2, 3].map((lane) => ({
+      homePlayerId: homeIds[lane],
+      awayPlayerId: awayIds[lane],
+      lane: lane + 1,
+      homePins,
+      awayPins,
+    })),
+  }));
+  return {
+    id,
+    round,
+    homeTeamId,
+    awayTeamId,
+    homeStarters: [...homeIds],
+    awayStarters: [...awayIds],
+    homeBench: [],
+    awayBench: [],
+    rounds,
+    status: "done",
+  };
+}
+
 function state(teams: Team[], players: Player[], matches: Match[]): LeagueState {
   return { teams, players, matches };
 }
@@ -117,10 +154,11 @@ describe("lestvica ekip — razvrstitev", () => {
 });
 
 describe("lestvica igralcev — 70 % iger", () => {
-  it("zahteva ceil(70 %) iger ekipe", () => {
+  it("zahteva ceil(70 %) priložnosti (tekme × 4)", () => {
     expect(requiredQualifyGames(0)).toBe(0);
     expect(requiredQualifyGames(10)).toBe(7);
-    expect(requiredQualifyGames(80)).toBe(56);
+    // 5 tekem × 4 = 20 → 70 % = 14
+    expect(requiredQualifyGames(20)).toBe(14);
     expect(requiredQualifyGames(1)).toBe(1);
   });
 
@@ -138,50 +176,95 @@ describe("lestvica igralcev — 70 % iger", () => {
     expect(split.rest).toEqual([]);
   });
 
-  it("po polovici sezone loči ≥ 70 % in preostale", () => {
+  it("po polovici sezone loči ≥ 70 % in preostale (5 tekem → treba 14 od 20)", () => {
     const teams = [team("a", "A"), team("b", "B")];
     const players = [
+      player("a1", "a"),
+      player("a2", "a"),
+      player("a3", "a"),
+      player("a4", "a"),
+      player("b1", "b"),
+      player("b2", "b"),
+      player("b3", "b"),
+      player("b4", "b"),
+      // pa igra samo 2 tekmi, pa2 samo 3 — ostale zapolni a1–a4
       player("pa", "a"),
       player("pa2", "a"),
-      player("pb", "b"),
     ];
-    // 10 krogov; 5 zaključenih (= 50 %) — pa igra samo v 2, pa2 v 3 (vse steze)
+    // 10 krogov; 5 zaključenih. Vsak starter = 4 igre/tekmo.
+    // pa v 2 tekmah (8 iger), pa2 v 3 (12), b1 v vseh 5 (20).
     const matches = Array.from({ length: 10 }, (_, i) => {
       const round = i + 1;
-      const homePlayer = i < 2 ? "pa" : "pa2";
-      const m = sweepMatch(`m${round}`, "a", "b", homePlayer, "pb", 160, 100, round);
+      const homeLane1 = i < 2 ? "pa" : i < 5 ? "pa2" : "a1";
+      const m = lineupMatch(
+        `m${round}`,
+        "a",
+        "b",
+        [homeLane1, "a2", "a3", "a4"],
+        ["b1", "b2", "b3", "b4"],
+        160,
+        100,
+        round,
+      );
       if (i >= 5) return { ...m, rounds: [], status: "scheduled" as const };
       return m;
     });
     const s = state(teams, players, matches);
     expect(shouldSplitPlayerStandings(s)).toBe(true);
-    // Ekipa A: 5 × 16 = 80 iger → treba 56. pa = 32, pa2 = 48 → rest; pb = 80 → qualified
-    expect(teamCompletedGameCounts(s).get("a")).toBe(80);
-    expect(teamCompletedGameCounts(s).get("b")).toBe(80);
-    const split = splitPlayerStandingsByQualify(s, computePlayerStandings(s));
+    // 5 × 4 = 20 → treba 14. pa=8, pa2=12 → rest; b1=20 → qualified
+    expect(teamCompletedGameCounts(s).get("a")).toBe(20);
+    expect(teamCompletedGameCounts(s).get("b")).toBe(20);
+    const rows = computePlayerStandings(s);
+    expect(rows.find((r) => r.player.id === "pa")?.games).toBe(8);
+    expect(rows.find((r) => r.player.id === "pa2")?.games).toBe(12);
+    expect(rows.find((r) => r.player.id === "b1")?.games).toBe(20);
+    const split = splitPlayerStandingsByQualify(s, rows);
     expect(split.split).toBe(true);
-    expect(split.qualified.map((r) => r.player.id)).toEqual(["pb"]);
+    expect(split.qualified.map((r) => r.player.id).sort()).toEqual([
+      "a2",
+      "a3",
+      "a4",
+      "b1",
+      "b2",
+      "b3",
+      "b4",
+    ]);
     expect(split.rest.map((r) => r.player.id).sort()).toEqual(["pa", "pa2"]);
   });
 
-  it("nastop na tekmi z 1–2 igrami ne šteje kot polna kvalifikacija", () => {
+  it("1–2 igri na tekmo ne dosežeta 70 % (5 tekem → treba 14)", () => {
     const teams = [team("a", "A"), team("b", "B")];
     const players = [
       player("pa", "a"),
-      player("paFull", "a"),
-      player("pb", "b"),
+      player("a2", "a"),
+      player("a3", "a"),
+      player("a4", "a"),
+      player("b1", "b"),
+      player("b2", "b"),
+      player("b3", "b"),
+      player("b4", "b"),
     ];
-    // 10 krogov; 5 zaključenih. pa igra samo 2 stezi na vsaki tekmi, paFull ostale.
+    // 5 zaključenih: pa igra samo 2 od 4 krogov na stezi 1, a2 zapolni kroge 3–4.
     const matches = Array.from({ length: 10 }, (_, i) => {
       const round = i + 1;
-      const base = sweepMatch(`m${round}`, "a", "b", "paFull", "pb", 160, 100, round);
+      const base = lineupMatch(
+        `m${round}`,
+        "a",
+        "b",
+        ["a2", "a2", "a3", "a4"],
+        ["b1", "b2", "b3", "b4"],
+        160,
+        100,
+        round,
+      );
       if (i >= 5) return { ...base, rounds: [], status: "scheduled" as const };
       return {
         ...base,
+        homeStarters: ["pa", "a2", "a3", "a4"],
         rounds: base.rounds.map((matchRound, ri) => ({
           games: matchRound.games.map((game, gi) =>
-            ri === 0 && gi < 2
-              ? { ...game, homePlayerId: "pa" }
+            gi === 0
+              ? { ...game, homePlayerId: ri < 2 ? "pa" : "a2" }
               : game,
           ),
         })),
@@ -190,13 +273,14 @@ describe("lestvica igralcev — 70 % iger", () => {
     const s = state(teams, players, matches);
     const rows = computePlayerStandings(s);
     const pa = rows.find((r) => r.player.id === "pa")!;
-    const paFull = rows.find((r) => r.player.id === "paFull")!;
-    // 5 tekem × 2 igre = 10; prej bi 5 nastopov zadostovalo za ≥ 70 % tekem
+    const b1 = rows.find((r) => r.player.id === "b1")!;
+    // 5 × 2 = 10 iger (< 14); polni starter = 20
     expect(pa.games).toBe(10);
-    expect(paFull.games).toBe(70);
+    expect(b1.games).toBe(20);
+    expect(teamCompletedGameCounts(s).get("a")).toBe(20);
     const split = splitPlayerStandingsByQualify(s, rows);
-    expect(split.qualified.map((r) => r.player.id).sort()).toEqual(["paFull", "pb"]);
-    expect(split.rest.map((r) => r.player.id)).toEqual(["pa"]);
+    expect(split.qualified.map((r) => r.player.id)).toContain("b1");
+    expect(split.rest.map((r) => r.player.id)).toContain("pa");
   });
 });
 
