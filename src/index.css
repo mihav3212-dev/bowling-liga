@@ -1286,13 +1286,17 @@ html[data-theme="light"] .list button.match-row.is-live.is-openable:focus-visibl
   white-space: normal;
 }
 
-.standings.players th:nth-last-child(-n + 3),
-.standings.players td:nth-last-child(-n + 3) {
+.standings.players th:nth-child(4),
+.standings.players th:nth-child(5),
+.standings.players th:nth-child(6),
+.standings.players td:nth-child(4),
+.standings.players td:nth-child(5),
+.standings.players td:nth-child(6) {
   min-width: 3.6rem;
   white-space: nowrap;
 }
 
-.standings.players td:nth-last-child(1) {
+.standings.players td:nth-child(6) {
   color: var(--score);
   font-weight: 800;
 }
@@ -6426,9 +6430,13 @@ body:has(.board-view) {
   text-decoration: line-through;
 }
 
-/* Skupni keglji, igre, povp. — desno */
-.board-standings.players th:nth-last-child(-n + 3),
-.board-standings.players td:nth-last-child(-n + 3) {
+/* Skupni keglji, igre, povp. — desno (za ekipo, pred koli) */
+.board-standings.players th:nth-child(4),
+.board-standings.players th:nth-child(5),
+.board-standings.players th:nth-child(6),
+.board-standings.players td:nth-child(4),
+.board-standings.players td:nth-child(5),
+.board-standings.players td:nth-child(6) {
   text-align: right;
 }
 

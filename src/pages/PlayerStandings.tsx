@@ -33,14 +33,14 @@ function PlayersTable({
             <th>#</th>
             <th>Igralec</th>
             <th>Ekipa</th>
+            <th>Keglji</th>
+            <th>Igre</th>
+            <th>Povp.</th>
             {Array.from({ length: roundCount }, (_, i) => (
               <th key={i} className="kolo">
                 {i + 1}
               </th>
             ))}
-            <th>Keglji</th>
-            <th>Igre</th>
-            <th>Povp.</th>
           </tr>
         </thead>
         <tbody>
@@ -56,6 +56,9 @@ function PlayersTable({
               <td className="mono board-rank">{i + 1}</td>
               <td className="board-name">{playerDisplayName(row.player)}</td>
               <td className="board-team">{row.teamName}</td>
+              <td className="mono">{row.pins}</td>
+              <td className="mono">{row.games}</td>
+              <td className="mono board-points">{row.avg.toFixed(1)}</td>
               {row.byRound.map((games, ri) => {
                 const ignored = row.droppedRounds?.includes(ri) === true;
                 return (
@@ -64,9 +67,6 @@ function PlayersTable({
                   </td>
                 );
               })}
-              <td className="mono">{row.pins}</td>
-              <td className="mono">{row.games}</td>
-              <td className="mono board-points">{row.avg.toFixed(1)}</td>
             </tr>
           ))}
         </tbody>
