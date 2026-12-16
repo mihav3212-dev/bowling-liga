@@ -584,7 +584,7 @@ function ScheduleSlide({ state, now }: { state: LeagueState; now: number }) {
             .filter((m) => m.round === round)
             .sort((a, b) => (a.startsAt ?? "").localeCompare(b.startsAt ?? ""));
           const meta = officialRoundMeta(round, seasonKey);
-          const bye = meta?.bye ?? byeTeamName(round, state.teams, state.matches);
+          const bye = byeTeamName(round, state.teams, state.matches);
           const label = meta?.label || state.roundLabels?.[String(round)];
           return (
             <section key={round} className="liga-board-schedule-block">
