@@ -3,7 +3,7 @@ import { OFFICIAL_ROUNDS, SEASON_TEAM_NAMES } from "./fixtures";
 import { ROUNDS_2025, SEASON_TEAM_NAMES_2025 } from "./fixtures2025";
 import { createSeed, createSeed2025 } from "./seed";
 import { pairingTemplate } from "./pairings";
-import { roundRobinPairings } from "./schedule";
+import { byeTeamName, roundRobinPairings } from "./schedule";
 import {
   adjustedPins,
   bonusPoints,
@@ -311,6 +311,16 @@ describe("uradni razpored 2026/2027", () => {
       const bye = state.teams.find((t) => !playing.has(t.id));
       expect(bye?.name).toBe(round.bye);
     }
+  });
+
+  it("byeTeamName vrne trenutno ime ekipe po preimenovanju", () => {
+    const state = createSeed();
+    const original = OFFICIAL_ROUNDS.find((r) => r.round === 9)!.bye!;
+    const team = state.teams.find((t) => t.name === original)!;
+    expect(byeTeamName(9, state.teams, state.matches)).toBe(original);
+    const renamed = state.teams.map((t) => (t.id === team.id ? { ...t, name: "stala team" } : t));
+    expect(byeTeamName(9, renamed, state.matches)).toBe("stala team");
+    expect(byeTeamName(99, renamed, state.matches)).toBeUndefined();
   });
 });
 

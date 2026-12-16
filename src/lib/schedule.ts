@@ -511,10 +511,8 @@ export function buildReturnDraw(state: LeagueState, dates: string[]): {
 }
 
 export function byeTeamName(round: number, teams: Team[], matches: Match[]): string | undefined {
-  const playing = new Set(
-    matches
-      .filter((m) => m.round === round)
-      .flatMap((m) => [m.homeTeamId, m.awayTeamId]),
-  );
+  const roundMatches = matches.filter((m) => m.round === round);
+  if (roundMatches.length === 0) return undefined;
+  const playing = new Set(roundMatches.flatMap((m) => [m.homeTeamId, m.awayTeamId]));
   return teams.find((t) => !playing.has(t.id))?.name;
 }

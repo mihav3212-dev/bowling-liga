@@ -148,7 +148,7 @@ export function Matches({
       )}
       {rounds.map((round, index) => {
         const meta = officialRoundMeta(round, seasonKey);
-        const bye = meta?.bye ?? byeTeamName(round, state.teams, state.matches);
+        const bye = byeTeamName(round, state.teams, state.matches);
         const fixtures = [...(byRound.get(round) ?? [])].sort((a, b) =>
           (a.startsAt ?? "").localeCompare(b.startsAt ?? ""),
         );
